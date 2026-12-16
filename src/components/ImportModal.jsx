@@ -218,7 +218,7 @@ export default function ImportModal({ open, initialGrid, targetLabel, onClose, o
                                   className="cell edit-input"
                                   inputMode={f.numeric ? 'decimal' : undefined}
                                   style={f.numeric ? { textAlign: 'right' } : undefined}
-                                  value={item[f.key] === 0 || item[f.key] == null ? (f.numeric ? '' : '') : String(item[f.key])}
+                                  value={String(grid?.rows?.[rowIndex]?.[mapping[f.key]] ?? '')}
                                   placeholder={f.label}
                                   onChange={(e) => editCell(rowIndex, f.key, e.target.value)}
                                 />

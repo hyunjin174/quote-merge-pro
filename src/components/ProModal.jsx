@@ -108,7 +108,15 @@ export default function ProModal({ open, onClose, license, onActivate, onDeactiv
             </div>
             <div className="pro-pay-note">
               * 결제·키 발급은 크몽 ‘견적서 통합 변환기’ 또는 운영 안내 채널을 통해 순차 오픈됩니다. 이 화면에서는 결제가
-              진행되지 않습니다.
+              진행되지 않습니다.{' '}
+              <a
+                className="link-btn"
+                href={`${import.meta.env.BASE_URL}standalone.html`}
+                download="견적서통합변환기-단독실행.html"
+                style={{ textDecoration: 'none' }}
+              >
+                오프라인 단독 실행 HTML 받기
+              </a>
             </div>
           </div>
 

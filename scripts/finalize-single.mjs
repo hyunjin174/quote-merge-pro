@@ -1,4 +1,4 @@
-// 단일 HTML 번들 이름 정리 + release/ 복사
+// 단일 HTML 번들 이름 정리 + release/ 복사 (+ 배포용 dist/standalone.html)
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,12 @@ fs.copyFileSync(src, named)
 fs.mkdirSync(releaseDir, { recursive: true })
 fs.copyFileSync(src, releaseFile)
 
-const kb = (p) => `${(fs.statSync(p).size / 1024 / 1024).toFixed(2)} MB`
-console.log(`standalone bundle: ${named} (${kb(named)})`)
+// 라이브 사이트에서도 단독 실행 HTML을 내려받을 수 있게 dist로 복사
+const distDir = path.join(root, 'dist')
+if (fs.existsSync(distDir)) {
+  fs.copyFileSync(src, path.join(distDir, 'standalone.html'))
+}
+
+const mb = (p) => `${(fs.statSync(p).size / 1024 / 1024).toFixed(2)} MB`
+console.log(`standalone bundle: ${named} (${mb(named)})`)
 console.log(`release copy     : ${releaseFile}`)
