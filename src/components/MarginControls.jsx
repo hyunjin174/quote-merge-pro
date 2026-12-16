@@ -102,36 +102,39 @@ export default function MarginControls({ settings, setSettings, vendors, onChang
         </div>
         <div className="card-body" style={{ paddingTop: 6 }}>
           {vendors.map((v) => (
-            <div className="vm-row" key={v.id}>
-              <div className="vm-name">
+            <div className="vm-item" key={v.id}>
+              <div className="vm-title">
                 {v.name}
                 <small>{v.process || '공정 미지정'}</small>
+                <span className="right">
+                  {won(v.totals.supply)}원
+                  <em>{pct(v.totals.marginPct)}%</em>
+                </span>
               </div>
-              <select
-                className="select sm"
-                value={v.marginMode || 'inherit'}
-                onChange={(e) => onChangeVendor(v.id, { marginMode: e.target.value })}
-                aria-label={`${v.name} 마진 방식`}
-              >
-                <option value="inherit">전체 따름</option>
-                <option value="percent">정률 %</option>
-                <option value="fixed">정액 원</option>
-              </select>
-              <input
-                className="input sm"
-                inputMode="decimal"
-                disabled={!v.marginMode || v.marginMode === 'inherit'}
-                value={v.marginMode === 'inherit' || !v.marginMode ? '' : String(v.marginValue ?? '')}
-                placeholder={v.marginMode === 'inherit' || !v.marginMode ? `${pct(settings.globalMargin)}%` : ''}
-                onChange={(e) =>
-                  onChangeVendor(v.id, { marginValue: e.target.value.replace(/[^0-9.\-]/g, '') })
-                }
-                style={{ textAlign: 'right' }}
-                aria-label={`${v.name} 마진 값`}
-              />
-              <div className="vm-total">
-                <b>{won(v.totals.supply)}원</b>
-                마진 {pct(v.totals.marginPct)}%
+              <div className="vm-controls">
+                <select
+                  className="select sm"
+                  value={v.marginMode || 'inherit'}
+                  onChange={(e) => onChangeVendor(v.id, { marginMode: e.target.value })}
+                  aria-label={`${v.name} 마진 방식`}
+                >
+                  <option value="inherit">전체 따름</option>
+                  <option value="percent">정률</option>
+                  <option value="fixed">정액</option>
+                </select>
+                <input
+                  className="input sm"
+                  inputMode="decimal"
+                  disabled={!v.marginMode || v.marginMode === 'inherit'}
+                  value={v.marginMode === 'inherit' || !v.marginMode ? '' : String(v.marginValue ?? '')}
+                  placeholder={v.marginMode === 'inherit' || !v.marginMode ? `${pct(settings.globalMargin)}` : '0'}
+                  onChange={(e) => onChangeVendor(v.id, { marginValue: e.target.value.replace(/[^0-9.\-]/g, '') })}
+                  style={{ textAlign: 'right' }}
+                  aria-label={`${v.name} 마진 값`}
+                />
+                <span className="unit">
+                  {v.marginMode === 'fixed' ? '원' : v.marginMode === 'percent' ? '%' : '% (전체)'}
+                </span>
               </div>
             </div>
           ))}

@@ -6,6 +6,7 @@ import VendorCard from './components/VendorCard'
 import MarginControls from './components/MarginControls'
 import CalcPreview from './components/CalcPreview'
 import QuotePaper from './components/QuotePaper'
+import PaperPreview from './components/PaperPreview'
 import DocPanel from './components/DocPanel'
 import ImportModal from './components/ImportModal'
 import ProModal from './components/ProModal'
@@ -285,11 +286,17 @@ export default function App() {
   const doPrint = () => {
     const prev = document.title
     document.title = `견적서_${doc.customer || '고객'}_${(doc.date || '').replace(/-/g, '')}`
+    let restored = false
     const restore = () => {
-      document.title = prev
+      if (restored) return
+      restored = true
+      setTimeout(() => {
+        document.title = prev
+      }, 1500)
       window.removeEventListener('afterprint', restore)
     }
     window.addEventListener('afterprint', restore)
+    setTimeout(restore, 60000)
     window.print()
   }
 
@@ -645,9 +652,9 @@ export default function App() {
                   A4 · 인쇄 대화상자에서 ‘PDF로 저장’을 선택하세요
                 </span>
               </div>
-              <div className="paper-wrap">
+              <PaperPreview>
                 <QuotePaper computed={computed} company={company} doc={doc} />
-              </div>
+              </PaperPreview>
             </div>
           </div>
         )}

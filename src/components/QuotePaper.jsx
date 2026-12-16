@@ -54,14 +54,14 @@ export default function QuotePaper({ computed, company, doc }) {
       <table className="paper-tbl">
         <colgroup>
           <col style={{ width: '5%' }} />
-          <col style={{ width: '24%' }} />
-          <col style={{ width: '17%' }} />
+          <col style={{ width: '23%' }} />
+          <col style={{ width: '15%' }} />
           <col style={{ width: '6%' }} />
           <col style={{ width: '7%' }} />
           <col style={{ width: '11%' }} />
           <col style={{ width: '13%' }} />
           <col style={{ width: '10%' }} />
-          <col style={{ width: '7%' }} />
+          <col style={{ width: '10%' }} />
         </colgroup>
         <thead>
           <tr>
