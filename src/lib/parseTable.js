@@ -12,7 +12,24 @@ export const FIELDS = [
   { key: 'note', label: '비고', keywords: ['비고', '참고', 'remark', 'note', '비고란', '특기'] }
 ]
 
-const SUMMARY_WORDS = ['합계', '소계', '총계', '총액', '부가세', 'vat', '합 계', 'subtotal', 'total']
+const SUMMARY_WORDS = [
+  '합계',
+  '소계',
+  '총계',
+  '총액',
+  '부가세',
+  'vat',
+  'subtotal',
+  'total',
+  '총견적금액',
+  '견적금액',
+  '총금액',
+  '최종금액',
+  '최종견적가',
+  '합계금액',
+  '공급가합계',
+  '부가가치세'
+]
 
 function norm(v) {
   return String(v ?? '')
@@ -21,7 +38,7 @@ function norm(v) {
     .toLowerCase()
 }
 
-function matchField(header) {
+export function matchField(header) {
   const h = norm(header)
   if (!h) return null
   for (const f of FIELDS) {
@@ -203,13 +220,16 @@ function stripExt(n) {
 }
 
 export function isSummaryRow(row, mapping) {
-  const nameCell = (mapping.name != null ? String(row[mapping.name] ?? '') : '').trim().toLowerCase()
-  const joined = row.map((c) => String(c ?? '')).join(' ').toLowerCase()
+  const nameRaw = (mapping.name != null ? String(row[mapping.name] ?? '') : '').trim()
+  const nameCell = nameRaw.replace(/\s+/g, '').toLowerCase()
+  const joined = row.map((c) => String(c ?? '')).join(' ').replace(/\s+/g, '').toLowerCase()
   const nameIsSummary = SUMMARY_WORDS.some((w) => nameCell.startsWith(w))
   const rowHasSummaryWord = SUMMARY_WORDS.some((w) => joined.includes(w))
   // 품명 칸이 합계·부가세로 시작하거나, 품명 없이 합계 문구만 있는 행은 제외
   if (nameIsSummary) return true
   if (!nameCell && rowHasSummaryWord) return true
+  // 안내문(※ …) 행은 품목이 아님
+  if (/^[※＊*]/.test(nameRaw)) return true
   return false
 }
 

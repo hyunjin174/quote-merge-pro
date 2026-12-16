@@ -57,9 +57,9 @@ export function sampleVendors() {
 }
 
 export const proFeatures = [
-  { label: '취합·변환 건수', free: '월 10건', pro: '무제한' },
-  { label: '팀 공유', free: '—', pro: '팀원 5명 · 회사 정보 동기화' },
-  { label: 'AI PDF·사진 인식', free: '—', pro: '카톡 캡처·PDF 견적서 자동 입력' },
-  { label: '견적 이력 보관', free: '브라우저에 1건', pro: '서버 보관 · 검색 · 재발행' },
-  { label: '브랜드 견적서', free: '기본 양식', pro: '로고·직인·양식 템플릿' }
+  { label: '파일 업로드·파싱', free: '엑셀·PDF·이미지·한글 모두', pro: '동일' },
+  { label: '마진·단수·부가세 계산', free: '모두 제공', pro: '동일' },
+  { label: 'PDF·엑셀 다운로드', free: '가능 (하단 브랜드 1줄)', pro: '브랜드 문구 제거' },
+  { label: '사업자 프로필', free: '1개', pro: '최대 5개 저장·전환' },
+  { label: '견적 이력', free: '미저장', pro: '최근 50건 저장·불러오기' }
 ]

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { won } from '../lib/format'
+import { ACCEPT } from '../lib/readQuoteFile'
 import Icon from './Icons'
 
 function NumCell({ value, onChange, placeholder = '0', className = '' }) {
@@ -218,11 +219,11 @@ export default function VendorCard({
 
       <div className="drop" style={{ marginTop: rows.length ? 0 : 14 }}>
         <Icon name="upload" size={16} />
-        <span className="grow">엑셀·CSV 파일을 끌어다 놓기 (.xlsx .xls .csv)</span>
+        <span className="grow">견적 파일(엑셀·PDF·이미지·한글 HWP/HWPX)을 끌어다 놓기</span>
         <input
           ref={fileRef}
           type="file"
-          accept=".xlsx,.xls,.csv,.txt"
+          accept={ACCEPT}
           hidden
           onChange={(e) => {
             handleFiles(e.target.files)

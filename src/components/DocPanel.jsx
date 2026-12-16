@@ -1,5 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { fileToDataUrl } from '../lib/image'
+import { loadProfiles, saveProfiles, MAX_PROFILES } from '../lib/license'
+import { uid } from '../lib/format'
 import Icon from './Icons'
 
 function Field({ label, children, hint }) {
@@ -51,9 +53,61 @@ function ImageTile({ label, hint, value, onChange, onToast }) {
   )
 }
 
-export default function DocPanel({ company, setCompany, doc, setDoc, onToast }) {
+export default function DocPanel({ company, setCompany, doc, setDoc, onToast, pro = false, onOpenPro }) {
   const setC = (patch) => setCompany({ ...company, ...patch })
   const setD = (patch) => setDoc({ ...doc, ...patch })
+  const [profiles, setProfiles] = useState(() => loadProfiles())
+  const [activeProfileId, setActiveProfileId] = useState('')
+
+  const applyProfile = (p) => {
+    setCompany({ ...company, ...p.company })
+    setActiveProfileId(p.id)
+    onToast?.(`‘${p.name}’ 사업자 프로필로 전환했습니다.`)
+  }
+
+  const persist = (next, msg) => {
+    if (saveProfiles(next)) {
+      setProfiles(next)
+      onToast?.(msg)
+      return true
+    }
+    onToast?.('저장 공간이 부족해 프로필을 저장하지 못했습니다. 로고·직인 이미지를 줄여 주세요.')
+    return false
+  }
+
+  const saveCurrent = () => {
+    const name = (company.name || '').trim() || `사업자 ${profiles.length + 1}`
+    if (activeProfileId) {
+      const next = profiles.map((p) =>
+        p.id === activeProfileId ? { ...p, name, company: { ...company }, updatedAt: new Date().toISOString() } : p
+      )
+      persist(next, `‘${name}’ 프로필을 업데이트했습니다.`)
+      return
+    }
+    addNew()
+  }
+
+  const addNew = () => {
+    if (profiles.length >= MAX_PROFILES) {
+      onToast?.(`프로필은 최대 ${MAX_PROFILES}개까지 저장할 수 있습니다. 기존 프로필을 삭제해 주세요.`)
+      return
+    }
+    const name = (company.name || '').trim() || `사업자 ${profiles.length + 1}`
+    const p = { id: uid('p'), name, company: { ...company }, updatedAt: new Date().toISOString() }
+    if (persist([...profiles, p], `‘${name}’ 프로필을 저장했습니다. (${profiles.length + 1}/${MAX_PROFILES})`)) {
+      setActiveProfileId(p.id)
+    }
+  }
+
+  const removeProfile = (id) => {
+    const p = profiles.find((x) => x.id === id)
+    if (!window.confirm(`‘${p?.name || '프로필'}’을(를) 삭제할까요?`)) return
+    persist(
+      profiles.filter((x) => x.id !== id),
+      '프로필을 삭제했습니다.'
+    )
+    if (activeProfileId === id) setActiveProfileId('')
+  }
 
   return (
     <>
@@ -118,6 +172,75 @@ export default function DocPanel({ company, setCompany, doc, setDoc, onToast }) 
           </div>
         </div>
       </div>
+
+      {pro ? (
+        <div className="card">
+          <div className="card-head">
+            <Icon name="copy" size={17} />
+            <div style={{ flex: 1 }}>
+              <div className="title">사업자 프로필</div>
+              <div className="sub">
+                최대 {MAX_PROFILES}개 사업자 정보를 저장해 두고 한 번에 전환합니다 · {profiles.length}/{MAX_PROFILES}
+              </div>
+            </div>
+            <span className="badge badge-pro">
+              <Icon name="sparkle" size={11} /> PRO
+            </span>
+          </div>
+          <div className="card-body">
+            {profiles.length === 0 ? (
+              <p style={{ fontSize: 12, color: 'var(--muted)', margin: '0 0 10px', lineHeight: 1.6 }}>
+                위 ‘우리 회사 정보’를 입력한 뒤 저장하면 이 브라우저에 사업자 프로필로 보관됩니다.
+              </p>
+            ) : (
+              <div className="profile-list">
+                {profiles.map((p) => (
+                  <div className={`profile-item ${activeProfileId === p.id ? 'active' : ''}`} key={p.id}>
+                    <div className="profile-main">
+                      <b>{p.name}</b>
+                      <span>
+                        {p.company?.bizNo ? `사업자 ${p.company.bizNo}` : '사업자번호 미입력'}
+                        {p.company?.ceo ? ` · 대표 ${p.company.ceo}` : ''}
+                      </span>
+                    </div>
+                    <button
+                      className={`btn btn-sm ${activeProfileId === p.id ? 'btn-ghost' : ''}`}
+                      onClick={() => applyProfile(p)}
+                      disabled={activeProfileId === p.id}
+                    >
+                      {activeProfileId === p.id ? '사용 중' : '전환'}
+                    </button>
+                    <button className="icon-btn" title="프로필 삭제" onClick={() => removeProfile(p.id)}>
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+              <button className="btn btn-sm btn-primary" onClick={saveCurrent}>
+                <Icon name="check" size={13} /> {activeProfileId ? '현재 정보로 프로필 업데이트' : '현재 회사 정보 저장'}
+              </button>
+              <button className="btn btn-sm" onClick={addNew} disabled={profiles.length >= MAX_PROFILES}>
+                <Icon name="plus" size={13} /> 새 프로필로 추가
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="card pro-locked-card">
+          <div className="card-body" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Icon name="lock" size={16} />
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b style={{ fontSize: 13 }}>사업자 프로필 5개 저장·전환</b>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>Pro 라이선스를 활성화하면 여러 사업자 정보를 전환할 수 있습니다.</div>
+            </div>
+            <button className="btn btn-sm" onClick={onOpenPro}>
+              <Icon name="sparkle" size={13} /> Pro 안내
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <div className="card-head">

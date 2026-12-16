@@ -2,6 +2,8 @@ import { computeQuote, roundTo } from '../src/lib/quote.js'
 import { sampleVendors } from '../src/lib/sample.js'
 import { parseDelimited, gridToImport, mapRowsToItems, isSummaryRow } from '../src/lib/parseTable.js'
 import { koreanMoney, won, num, addDays } from '../src/lib/format.js'
+import { generateLicenseKey, parseLicenseKey, DEMO_KEY, checksum4 } from '../src/lib/license.js'
+import { buildGridFromCellLines, buildGridFromOcrLines, groupPdfItemsToLines } from '../src/lib/rowBuilder.js'
 
 let fails = 0
 const ok = (cond, label, extra = '') => {
@@ -78,6 +80,51 @@ ok(koreanMoney(1234567) === '일백이십삼만사천오백육십칠', 'korean m
 ok(num('1,200') === 1200 && num('') === 0 && num('12.5') === 12.5, 'num parse')
 ok(roundTo(10925, 100, 'floor') === 10900, 'roundTo 100')
 ok(addDays('2026-12-16', 30) === '2027-01-15', 'addDays', addDays('2026-12-16', 30))
+
+// 11) Pro 라이선스 키 (오프라인 체크섬 검증)
+ok(/^QMPRO-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(DEMO_KEY), 'demo key format', DEMO_KEY)
+ok(parseLicenseKey(DEMO_KEY).valid === true, 'demo key valid')
+ok(parseLicenseKey(DEMO_KEY.toLowerCase().replace(/-/g, ' ')).valid === true, 'key tolerant of case/spaces')
+ok(parseLicenseKey('QMPRO-DEMO-2026-0000').valid === false, 'tampered key invalid')
+ok(parseLicenseKey('QMPRO-1234').valid === false, 'short key invalid')
+ok(parseLicenseKey('AAAA-0000-0000-0000').valid === false, 'wrong prefix invalid')
+const k2 = generateLicenseKey('LIC2026A')
+ok(parseLicenseKey(k2).valid && parseLicenseKey(k2).demo === false, 'generated license valid', k2)
+ok(checksum4('DEMO2026').length === 4, 'checksum 4 chars')
+
+// 12) 요약·안내문 행 제외 (총 견적금액 / ※ 안내문)
+const gs = gridToImport([['품명', '규격', '단위', '수량', '단가', '금액'], ['철거', '벽체', '㎡', '10', '9500', '95000'], ['합계', '', '', '', '', '95000'], ['총 견적금액', '', '', '', '', '104500'], ['※ 현장 확인 후 변동될 수 있습니다', '', '', '', '', '']], 't', 't')
+const its = mapRowsToItems(gs.rows, gs.mapping)
+ok(its.length === 1 && its[0].name === '철거', 'summary + note rows dropped', JSON.stringify(its.map((i) => i.name)))
+ok(isSummaryRow(['총 견적금액', '', '', '', '', '100'], gs.mapping), '총 견적금액 summary')
+
+// 13) PDF 좌표 라인 → 표 복원
+const pdfLines = [
+  { y: 100, cells: [{ x0: 10, x1: 40, text: '품명' }, { x0: 120, x1: 150, text: '규격' }, { x0: 240, x1: 270, text: '수량' }, { x0: 340, x1: 380, text: '단가' }, { x0: 450, x1: 500, text: '금액' }] },
+  { y: 80, cells: [{ x0: 10, x1: 70, text: '내부 철거' }, { x0: 120, x1: 160, text: '벽체' }, { x0: 245, x1: 265, text: '320' }, { x0: 345, x1: 385, text: '9,500' }, { x0: 450, x1: 500, text: '3,040,000' }] },
+  { y: 60, cells: [{ x0: 10, x1: 40, text: '합계' }, { x0: 450, x1: 500, text: '3,040,000' }] }
+]
+const gridPdf = gridToImport(buildGridFromCellLines(pdfLines), 'pdf', 'pdf')
+const itemsPdf = mapRowsToItems(gridPdf.rows, gridPdf.mapping)
+ok(itemsPdf.length === 1 && itemsPdf[0].name === '내부 철거' && itemsPdf[0].qty === 320 && itemsPdf[0].price === 9500 && itemsPdf[0].amount === undefined && itemsPdf[0].note === '', 'pdf coord rows -> 1 item', JSON.stringify(itemsPdf[0]))
+
+// 14) PDF textContent items 그룹화 (같은 줄/다른 열 분리)
+const grouped = groupPdfItemsToLines([
+  { str: '품명', transform: [9, 0, 0, 9, 10, 100], width: 20, height: 9 },
+  { str: '단가', transform: [9, 0, 0, 9, 200, 100], width: 20, height: 9 },
+  { str: '철거', transform: [9, 0, 0, 9, 10, 80], width: 20, height: 9 },
+  { str: '9,500', transform: [9, 0, 0, 9, 200, 80], width: 30, height: 9 }
+])
+ok(grouped.length === 2 && grouped[0].cells.length === 2 && grouped[1].cells[1].text === '9,500', 'groupPdfItemsToLines', JSON.stringify(grouped))
+
+// 15) OCR 단어 bbox → 표 복원
+const ocrLines = [
+  { words: [ { text: '품명', x0: 10, x1: 40, y0: 100, y1: 120 }, { text: '수량', x0: 200, x1: 230, y0: 100, y1: 120 }, { text: '단가', x0: 300, x1: 330, y0: 100, y1: 120 } ] },
+  { words: [ { text: '내부', x0: 10, x1: 35, y0: 130, y1: 150 }, { text: '철거', x0: 40, x1: 65, y0: 130, y1: 150 }, { text: '320', x0: 198, x1: 225, y0: 130, y1: 150 }, { text: '9,500', x0: 295, x1: 335, y0: 130, y1: 150 } ] }
+]
+const ocrRes = buildGridFromOcrLines(ocrLines)
+ok(ocrRes.headerFound === true && ocrRes.headerTexts.join(',') === '품명,수량,단가', 'ocr header found', JSON.stringify(ocrRes.headerTexts))
+ok(ocrRes.rows.length === 2 && ocrRes.rows[1][0] === '내부 철거' && ocrRes.rows[1][1] === '320' && ocrRes.rows[1][2] === '9,500', 'ocr rows mapped', JSON.stringify(ocrRes.rows))
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS')
 process.exit(fails ? 1 : 0)
